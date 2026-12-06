@@ -85,7 +85,7 @@ def last_trade_time(epic: str):
 def in_us_session(ts) -> bool:
     """
     DOW trades only in US session:
-    13:30–17:00 UTC (approx UK time in your setup).a
+    8:30–18:00 UTC (approx UK time in your setup).a
     """
     hour = ts.hour
     minute = ts.minute
@@ -169,7 +169,7 @@ def trade_epic():
         last["bullish_crossover"]
         and last["macd_slope"] > 0
         and last["close"] > last["ema20"]
-        and last["rsi"] > 55
+        and last["rsi"] > 52
     )
 
     sell_signal = (
@@ -272,12 +272,12 @@ def trade_epic():
             new_stop = entry
 
     # Hard exit after 20 bars
-    if bars >= 20:
-        logger.info(
-            f"Closing DOW position due to time limit: bars={bars}, entry={entry:.2f}, current={current:.2f}"
-        )
-        ig_service.close_open_position(open_pos["dealId"])
-        return
+    #if bars >= 20:
+    #    logger.info(
+    #        f"Closing DOW position due to time limit: bars={bars}, entry={entry:.2f}, current={current:.2f}"
+    #    )
+    #    ig_service.close_open_position(open_pos["dealId"])
+    #    return
 
     # BUY POSITION MANAGEMENT
     if open_pos["direction"] == "BUY":
@@ -300,10 +300,10 @@ def trade_epic():
     # SELL POSITION MANAGEMENT
     elif open_pos["direction"] == "SELL":
         r = (entry - current) / risk
-        if r >= 1.0:
-            new_stop = te.fixed_trailing_stop(stop, current_price=current, direction=open_pos["direction"], trail_distance=32)
-        elif r >= 2.0:
+        if r >= 2.0:
             new_stop = min(new_stop, current + 1.5 * atr)
+        elif r >= 1.0:
+            new_stop = te.fixed_trailing_stop(stop, current_price=current, direction=open_pos["direction"], trail_distance=32)
 
         if new_stop < stop:
             logger.info(
