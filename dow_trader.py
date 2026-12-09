@@ -283,10 +283,11 @@ def trade_epic():
     if open_pos["direction"] == "BUY":
         r = (current - entry) / risk
 
-        if r >= 1.0:
+        if r >= 2.0:
+            new_stop = max(stop, current - 1.5 * atr)
+        elif r >= 1.0:
             new_stop = te.fixed_trailing_stop(stop, current_price=current, direction=open_pos["direction"], trail_distance=32)
-        elif r >= 2.0:
-            new_stop = max(new_stop, current - 1.5 * atr)
+        
 
         if new_stop > stop:
             logger.info(

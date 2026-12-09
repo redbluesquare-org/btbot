@@ -198,7 +198,7 @@ def process_epic(ig_service, positions):
         last["bullish_crossover"]
         and macd_slope_up
         and price_above_ema
-        and last["rsi"] > 55
+        and last["rsi"] > 52
     )
 
     sell_signal = (
@@ -288,24 +288,22 @@ def process_epic(ig_service, positions):
         risk = ATR_STOP_MULTIPLIER * atr
 
     bars_since_entry = get_position_age_bars(open_pos, last_r["date"])
+    new_stop = stop
 
     if open_pos["direction"] == "BUY":
         r = (current - entry) / risk
 
         # Break-even after 15 bars (not 30)
-        if bars_since_entry >= 15 and stop < entry:
-            new_stop = entry
+        #if bars_since_entry >= 15 and stop < entry:
+        #    new_stop = entry
+
+        # Trail at R >= 1.5
+        if r >= 1.5:
+            new_stop = current - 1.0 * atr
 
         # Move stop to BE at R >= 0.5 (FTSE rarely hits R=1 early)
         elif r >= 0.5 and stop < entry:
             new_stop = entry
-
-        # Trail at R >= 1.5
-        elif r >= 1.5:
-            new_stop = current - 1.0 * atr
-
-        else:
-            new_stop = stop
 
         if new_stop > stop:
             logger.info(
