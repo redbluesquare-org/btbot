@@ -323,13 +323,13 @@ def process_epic(ig_service, positions):
         if bars_since_entry >= 15 and stop > entry:
             new_stop = entry
 
-        # Move stop to BE at R >= 0.5
-        elif r >= 0.5 and stop > entry:
-            new_stop = entry
-
         # Trail at R >= 1.5
         elif r >= 1.5:
             new_stop = current + 1.0 * atr
+            
+        # Move stop to BE at R >= 0.5
+        elif r >= 0.5 and stop > entry:
+            new_stop = entry
 
         else:
             new_stop = stop
