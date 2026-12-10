@@ -170,11 +170,6 @@ def process_epic(ig_service, positions):
 
     last = df.iloc[-1]
 
-    # Time-of-day filter
-    if not in_active_window(last["date"]):
-        logger.debug("Outside active FTSE window, skipping.")
-        return
-
     # ATR filter
     if last["atr"] < ATR_MIN_TRADE:
         logger.debug(f"ATR {last['atr']:.2f} < {ATR_MIN_TRADE}, skipping trade.")
@@ -211,6 +206,10 @@ def process_epic(ig_service, positions):
     # --- No open position: look for entries ---
 
     if open_pos is None:
+        # Time-of-day filter
+        if not in_active_window(last["date"]):
+            logger.debug("Outside active FTSE window, skipping.")
+            return
         can_trade = lt is None or (now_utc - lt).total_seconds() > COOLDOWN_MINUTES * 60
 
         if not can_trade:
