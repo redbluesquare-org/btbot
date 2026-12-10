@@ -61,7 +61,7 @@ MIN_STOP_DISTANCE = 80.0      # minimum stop distance in points
 
 def last_trade_time(epic: str):
     """Return last trade time for this epic as timezone-aware UTC."""
-    db = sqlite3.connect("streamed_prices.db")
+    db = sqlite3.connect("btbot.db")
     c = db.cursor()
     c.execute(
         """
@@ -217,7 +217,7 @@ def trade_epic():
             stop_distance=stop_distance,
         )
 
-        db = sqlite3.connect("streamed_prices.db")
+        db = sqlite3.connect("btbot.db")
         c = db.cursor()
         c.execute(
             """
