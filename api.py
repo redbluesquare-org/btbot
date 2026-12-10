@@ -77,7 +77,7 @@ class RecentTrades(Resource):
         if df is None or df.empty:
             return jsonify([])
         records = df.where(pd.notna(df), None).to_dict(orient='records')
-        return jsonify(records)
+        return jsonify(t.clean_records(records))
 
 class Trades(Resource):
     def delete(self, epic):
@@ -93,7 +93,7 @@ class Trades(Resource):
         if df is None or df.empty:
             return jsonify([])
         records = df.where(pd.notna(df), None).to_dict(orient='records')
-        return jsonify(records)
+        return jsonify(t.clean_records(records))
 
 @app.route("/")
 def index():

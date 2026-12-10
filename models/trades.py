@@ -1,6 +1,7 @@
 from trading_ig import IGService
 from dotenv import load_dotenv
 import os
+import math
 import models.user as user
 from datetime import datetime, timedelta, timezone
 import pandas as pd
@@ -16,6 +17,16 @@ class Trades:
         self.user_pw = os.getenv('PASSWORD')
         self.acc_type = os.getenv('ACC_TYPE')
 
+    def clean_records(self, df):
+        if df is None or df.empty:
+            return []
+        records = df.astype(object).where(pd.notna(df), None).to_dict(orient="records")
+        for row in records:
+            for k, v in row.items():
+                if isinstance(v, float) and (math.isnan(v) or math.isinf(v)):
+                    row[k] = None
+        return records
+    
     # ---------------------------------------------------------
     # Date helpers
     # ---------------------------------------------------------
