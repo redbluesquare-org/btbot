@@ -75,15 +75,23 @@ class Trades:
 
     def get_trades(self, db, c, epic, limit=200):
         query = """
-            SELECT epic, datetime(trade_date), stake, pnl, datetime('now'),
-                   CAST((JULIANDAY('now') - JULIANDAY(trade_date)) * 24 * 60 AS INT)
+            SELECT
+                epic,
+                datetime(trade_date) AS trade_date,
+                trade_type,
+                price,
+                stake,
+                pnl,
+                datetime('now') AS now,
+                CAST((JULIANDAY('now') - JULIANDAY(trade_date)) * 24 * 60 AS INT) AS mins_ago
             FROM trade_data
             WHERE epic = ?
             ORDER BY trade_date DESC
             LIMIT ?
         """
         c.execute(query, (epic, limit))
-        return c.fetchall()
+        rows = c.fetchall()
+        return [dict(row) for row in rows]
 
     # ---------------------------------------------------------
     # Save IG trades to DB (history + pnl)
