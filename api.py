@@ -62,14 +62,18 @@ class Trades(Resource):
     def delete(self, epic):
         pass
 
-    def get(self, epic = None):
+    def get(self, epic=None):
         db = Db_connect().get_db()
         c = db.cursor()
         t = trades.Trades()
-        if epic == None:
-            return []
-        results = t.get_trades(db=db, c=c, epic=epic, limit=1000).fillna(0)
-        return jsonify(results.to_dict(orient='records'))
+        if epic is None:
+            return jsonify([])
+        df = t.get_trades(db=db, c=c, epic=epic, limit=1000).fillna(0)
+        if df is None or df.empty:
+            return jsonify([])
+        # Replace NaN/None cleanly before JSON encoding (e.g. None -> null in JSON)
+        records = df.where(pd.notna(df), None).to_dict(orient='records')
+        return jsonify(records)
 
 @app.route("/")
 def index():

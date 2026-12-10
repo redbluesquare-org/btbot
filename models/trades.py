@@ -91,7 +91,8 @@ class Trades:
         """
         c.execute(query, (epic, limit))
         rows = c.fetchall()
-        return [dict(row) for row in rows]
+        df = pd.DataFrame([dict(row) for row in rows])
+        return df
 
     # ---------------------------------------------------------
     # Save IG trades to DB (history + pnl)
