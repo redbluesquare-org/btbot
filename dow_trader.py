@@ -148,22 +148,6 @@ def trade_epic():
 
     last = df.iloc[-1]
 
-    # Time-of-day filter
-    if not in_us_session(last["date"]):
-        logger.debug("Outside US session, skipping DOW.")
-        return
-
-    # ATR filter
-    if last["atr"] < ATR_MIN_TRADE:
-        logger.debug(f"DOW ATR {last['atr']:.2f} < {ATR_MIN_TRADE}, skipping.")
-        return
-
-    # Big candle / momentum filter
-    candle_range = last["high"] - last["low"]
-    if candle_range <= 0.8 * last["atr"]:
-        logger.debug("DOW candle not strong enough, skipping.")
-        return
-
     # Signals
     buy_signal = (
         last["bullish_crossover"]
@@ -184,6 +168,22 @@ def trade_epic():
     # ---------------------------------------------------------
     if open_pos is None:
         can_trade = lt is None or (now_utc - lt).total_seconds() > COOLDOWN_MINUTES * 60
+
+        # Time-of-day filter
+        if not in_us_session(last["date"]):
+            logger.debug("Outside US session, skipping DOW.")
+            return
+
+        # ATR filter
+        if last["atr"] < ATR_MIN_TRADE:
+            logger.debug(f"DOW ATR {last['atr']:.2f} < {ATR_MIN_TRADE}, skipping.")
+            return
+
+        # Big candle / momentum filter
+        candle_range = last["high"] - last["low"]
+        if candle_range <= 0.8 * last["atr"]:
+            logger.debug("DOW candle not strong enough, skipping.")
+            return
 
         if not can_trade:
             logger.debug("Cooldown active, no new DOW trade.")

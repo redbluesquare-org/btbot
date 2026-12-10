@@ -317,6 +317,21 @@ def process_epic(ig_service, positions):
                 stop_level=new_stop,
                 deal_id=open_pos["dealId"],
             )
+            db = sqlite3.connect("btbot.db")
+            c = db.cursor()
+            c.execute(
+                """
+                UPDATE trade_data
+                SET stopLevel = ?
+                WHERE dealId=?
+            """,
+                (
+                    new_stop,
+                    open_pos["dealId"],
+                ),
+            )
+            db.commit()
+            db.close()
 
     elif open_pos["direction"] == "SELL":
         r = (entry - current) / risk
@@ -348,7 +363,21 @@ def process_epic(ig_service, positions):
                 stop_level=new_stop,
                 deal_id=open_pos["dealId"],
             )
-
+            db = sqlite3.connect("btbot.db")
+            c = db.cursor()
+            c.execute(
+                """
+                UPDATE trade_data
+                SET stopLevel = ?
+                WHERE dealId=?
+            """,
+                (
+                    new_stop,
+                    open_pos["dealId"],
+                ),
+            )
+            db.commit()
+            db.close()
 
 def main_loop():
     ig_service = usr.login_ig(
