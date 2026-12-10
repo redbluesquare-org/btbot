@@ -73,15 +73,34 @@ class Trades:
     # Trade history fetch
     # ---------------------------------------------------------
 
+    def get_epics(self, c):
+        c.execute("""
+            SELECT DISTINCT epic
+            FROM price_data
+            WHERE epic IS NOT NULL AND epic != ''
+            ORDER BY epic ASC
+        """)
+        return [row["epic"] for row in c.fetchall()]
+
     def get_trades(self, db, c, epic, limit=200):
         query = """
             SELECT
                 epic,
                 datetime(trade_date) AS trade_date,
                 trade_type,
+                dealStatus,
+                dealId,
                 price,
+                macd,
+                rsi,
                 stake,
                 pnl,
+                stopLevel,
+                open_level,
+                close_level,
+                currency,
+                reference,
+                instrument_name,
                 datetime('now') AS now,
                 CAST((JULIANDAY('now') - JULIANDAY(trade_date)) * 24 * 60 AS INT) AS mins_ago
             FROM trade_data
@@ -91,8 +110,35 @@ class Trades:
         """
         c.execute(query, (epic, limit))
         rows = c.fetchall()
-        df = pd.DataFrame([dict(row) for row in rows])
-        return df
+        return pd.DataFrame([dict(row) for row in rows])
+
+    def get_recent_trades(self, c, days=14, limit=1000):
+        query = """
+            SELECT
+                epic,
+                datetime(trade_date) AS trade_date,
+                trade_type,
+                dealStatus,
+                dealId,
+                price,
+                macd,
+                rsi,
+                stake,
+                pnl,
+                stopLevel,
+                open_level,
+                close_level,
+                currency,
+                reference,
+                instrument_name
+            FROM trade_data
+            WHERE datetime(trade_date) >= datetime('now', ?)
+            ORDER BY trade_date DESC
+            LIMIT ?
+        """
+        c.execute(query, (f"-{int(days)} days", limit))
+        rows = c.fetchall()
+        return pd.DataFrame([dict(row) for row in rows])
 
     # ---------------------------------------------------------
     # Save IG trades to DB (history + pnl)

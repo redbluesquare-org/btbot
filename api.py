@@ -58,6 +58,27 @@ class TradePrices(Resource):
         results = p.get_ohlc(db=db, c=c, epic=epic, scale=scale, records=1000).fillna(0)
         return jsonify(results.to_dict(orient='records'))
 
+class Epics(Resource):
+    def get(self):
+        db = Db_connect().get_db()
+        c = db.cursor()
+        t = trades.Trades()
+        epics = t.get_epics(c)
+        if not epics:
+            epics = ["IX.D.DOW.DAILY.IP"]
+        return jsonify(epics)
+
+class RecentTrades(Resource):
+    def get(self, days=14):
+        db = Db_connect().get_db()
+        c = db.cursor()
+        t = trades.Trades()
+        df = t.get_recent_trades(c=c, days=days, limit=1000)
+        if df is None or df.empty:
+            return jsonify([])
+        records = df.where(pd.notna(df), None).to_dict(orient='records')
+        return jsonify(records)
+
 class Trades(Resource):
     def delete(self, epic):
         pass
@@ -68,10 +89,9 @@ class Trades(Resource):
         t = trades.Trades()
         if epic is None:
             return jsonify([])
-        df = t.get_trades(db=db, c=c, epic=epic, limit=1000).fillna(0)
+        df = t.get_trades(db=db, c=c, epic=epic, limit=1000)
         if df is None or df.empty:
             return jsonify([])
-        # Replace NaN/None cleanly before JSON encoding (e.g. None -> null in JSON)
         records = df.where(pd.notna(df), None).to_dict(orient='records')
         return jsonify(records)
 
@@ -79,6 +99,8 @@ class Trades(Resource):
 def index():
     return render_template("index.html")
 
+api.add_resource(Epics, '/api/epics')
+api.add_resource(RecentTrades, '/api/trades/recent', '/api/trades/recent/<int:days>')
 api.add_resource(igTrades, '/api/ig-trades/','/api/ig-trades/<int:days>')
 api.add_resource(TradePrices, '/api/prices/', '/api/prices/<string:epic>/<string:scale>')
 api.add_resource(Trades, '/api/trades/', '/api/trades/<string:epic>')

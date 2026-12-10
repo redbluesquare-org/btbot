@@ -4,106 +4,329 @@
   <meta charset="utf-8">
   <title>BTBot Dashboard</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/date-fns"></script>
-<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns"></script>
+  <script src="https://cdn.jsdelivr.net/npm/date-fns"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+      color: #222;
+    }
+    .controls {
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    select {
+      padding: 6px 10px;
+      font-size: 14px;
+    }
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 10px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+    th, td {
+      border: 1px solid #ccc;
+      padding: 6px 8px;
+      text-align: left;
+    }
+    th {
+      background-color: #f4f4f4;
+      position: sticky;
+      top: 0;
+    }
+    .num {
+      text-align: right;
+    }
+    .pnl-pos {
+      color: #006400;
+      font-weight: bold;
+    }
+    .pnl-neg {
+      color: #b00020;
+      font-weight: bold;
+    }
+    .muted {
+      color: #666;
+      font-size: 13px;
+    }
+  </style>
 </head>
 <body>
   <h1>OHLC and Trades</h1>
 
+  <div class="controls">
+    <label for="epicSelect"><strong>Epic:</strong></label>
+    <select id="epicSelect"></select>
+    <span id="statusText" class="muted"></span>
+  </div>
+
   <canvas id="priceChart" width="900" height="400"></canvas>
-  <h2>Trades</h2>
+
+  <h2>Trades PnL (Selected Epic)</h2>
   <canvas id="tradesChart" width="900" height="200"></canvas>
 
+  <h2>All Trades (Last 14 Days)</h2>
+  <div id="tableSummary" class="muted"></div>
+  <div class="table-wrap">
+    <table id="tradesTable">
+      <thead>
+        <tr>
+          <th>Trade Date</th>
+          <th>Epic</th>
+          <th>Instrument</th>
+          <th>Type</th>
+          <th>Status</th>
+          <th>Deal ID</th>
+          <th>Reference</th>
+          <th class="num">Price</th>
+          <th class="num">Open</th>
+          <th class="num">Close</th>
+          <th class="num">Stop</th>
+          <th class="num">Stake</th>
+          <th>Currency</th>
+          <th class="num">PnL</th>
+          <th class="num">MACD</th>
+          <th class="num">RSI</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td colspan="16">Loading...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
   <script>
-  // helper: ISO -> JS Date label
-  function timeLabel(iso) { return new Date(iso).toLocaleString(); }
+    const SCALE = "5MINUTE";
+    const DAYS_WINDOW = 14;
 
-  async function loadData() {
-    
-    const [ohlcRes, tradesRes] = await Promise.all([
-      fetch('/api/prices/IX.D.DOW.DAILY.IP/5MINUTE'), fetch('/api/trades/IX.D.DOW.DAILY.IP')
-    ]);
-    const ohlc = await ohlcRes.json();
-    const trades = await tradesRes.json();
+    let priceChartInstance = null;
+    let tradesChartInstance = null;
 
-    renderPriceChart(ohlc, trades);
-    renderTradesChart(trades);
-  }
+    function timeLabel(iso) {
+      if (!iso) return "";
+      const d = new Date(iso);
+      return Number.isNaN(d.getTime()) ? String(iso) : d.toLocaleString();
+    }
 
-  function renderPriceChart(ohlc, trades) {
-    const labels = ohlc.map(r => r.date);
-    const closes = ohlc.map(r => r.close);
+    function fmtNum(val, decimals = 2) {
+      if (val === null || val === undefined || val === "") return "";
+      const n = Number(val);
+      return Number.isNaN(n) ? String(val) : n.toFixed(decimals);
+    }
 
-    // prepare trade scatter points mapped to price chart x/index
-    const tradePoints = trades.map(t => ({
-      x: t.trade_date,
-      y: t.price,
-      type: t.trade_type,
-      label: `${t.trade_type} ${t.epic} @ ${t.price} (pnl:${t.pnl})`
-    }));
+    async function initDashboard() {
+      const select = document.getElementById("epicSelect");
+      let epics = ["IX.D.DOW.DAILY.IP"];
 
-    const ctx = document.getElementById('priceChart').getContext('2d');
+      try {
+        const res = await fetch("/api/epics");
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data) && data.length > 0) {
+            epics = data;
+          }
+        }
+      } catch (err) {
+        console.warn("Falling back to default epic list:", err);
+      }
 
-    // use time axis for x (Chart.js time scale)
-    new Chart(ctx, {
-        type: 'line',
+      select.innerHTML = "";
+      epics.forEach(epic => {
+        const opt = document.createElement("option");
+        opt.value = epic;
+        opt.textContent = epic;
+        select.appendChild(opt);
+      });
+
+      select.addEventListener("change", () => {
+        loadEpicCharts(select.value);
+      });
+
+      await Promise.all([
+        loadEpicCharts(select.value),
+        loadRecentTradesTable()
+      ]);
+    }
+
+    async function loadEpicCharts(epic) {
+      const statusText = document.getElementById("statusText");
+      statusText.textContent = `Loading ${epic}...`;
+
+      try {
+        const [ohlcRes, tradesRes] = await Promise.all([
+          fetch(`/api/prices/${encodeURIComponent(epic)}/${encodeURIComponent(SCALE)}`),
+          fetch(`/api/trades/${encodeURIComponent(epic)}`)
+        ]);
+
+        if (!ohlcRes.ok || !tradesRes.ok) {
+          throw new Error(`HTTP ${ohlcRes.status} / ${tradesRes.status}`);
+        }
+
+        const ohlc = await ohlcRes.json();
+        const trades = await tradesRes.json();
+
+        renderPriceChart(ohlc, trades);
+        renderTradesChart(trades);
+
+        statusText.textContent = `Showing ${epic} (${ohlc.length} candles, ${trades.length} trades)`;
+      } catch (err) {
+        console.error("Failed to load epic charts:", err);
+        statusText.textContent = `Error loading ${epic}: ${err.message}`;
+      }
+    }
+
+    async function loadRecentTradesTable() {
+      const tbody = document.querySelector("#tradesTable tbody");
+      const summary = document.getElementById("tableSummary");
+
+      try {
+        const res = await fetch(`/api/trades/recent/${DAYS_WINDOW}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const trades = await res.json();
+
+        summary.textContent = `${trades.length} trade(s) across all epics in the last ${DAYS_WINDOW} days`;
+        tbody.innerHTML = "";
+
+        if (!trades || trades.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="16">No trades found in the last ${DAYS_WINDOW} days.</td></tr>`;
+          return;
+        }
+
+        trades.forEach(t => {
+          const tr = document.createElement("tr");
+          const pnlNum = t.pnl !== null && t.pnl !== undefined && t.pnl !== "" ? Number(t.pnl) : null;
+          const pnlClass = pnlNum === null || Number.isNaN(pnlNum)
+            ? ""
+            : (pnlNum >= 0 ? "pnl-pos" : "pnl-neg");
+
+          tr.innerHTML = `
+            <td>${timeLabel(t.trade_date)}</td>
+            <td>${t.epic ?? ""}</td>
+            <td>${t.instrument_name ?? ""}</td>
+            <td>${t.trade_type ?? ""}</td>
+            <td>${t.dealStatus ?? ""}</td>
+            <td>${t.dealId ?? ""}</td>
+            <td>${t.reference ?? ""}</td>
+            <td class="num">${fmtNum(t.price, 2)}</td>
+            <td class="num">${fmtNum(t.open_level, 2)}</td>
+            <td class="num">${fmtNum(t.close_level, 2)}</td>
+            <td class="num">${fmtNum(t.stopLevel, 2)}</td>
+            <td class="num">${fmtNum(t.stake, 2)}</td>
+            <td>${t.currency ?? ""}</td>
+            <td class="num ${pnlClass}">${fmtNum(t.pnl, 2)}</td>
+            <td class="num">${fmtNum(t.macd, 4)}</td>
+            <td class="num">${fmtNum(t.rsi, 2)}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+      } catch (err) {
+        console.error("Failed to load recent trades table:", err);
+        summary.textContent = `Error loading recent trades: ${err.message}`;
+        tbody.innerHTML = `<tr><td colspan="16">Failed to load trades.</td></tr>`;
+      }
+    }
+
+    function renderPriceChart(ohlc, trades) {
+      const ctx = document.getElementById("priceChart").getContext("2d");
+      if (priceChartInstance) {
+        priceChartInstance.destroy();
+      }
+
+      const closePoints = (ohlc || [])
+        .map(r => ({
+          x: new Date(r.date),
+          y: r.close !== null && r.close !== undefined ? Number(r.close) : null
+        }))
+        .filter(p => !Number.isNaN(p.x.getTime()) && p.y !== null);
+
+      const tradePoints = (trades || [])
+        .map(t => {
+          const dt = new Date(t.trade_date);
+          const price = t.price !== null && t.price !== undefined ? Number(t.price) : null;
+          if (Number.isNaN(dt.getTime()) || price === null) return null;
+          return {
+            x: dt,
+            y: price,
+            label: `${t.trade_type || ""} ${t.epic || ""} @ ${price} (pnl: ${t.pnl ?? "N/A"})`
+          };
+        })
+        .filter(Boolean);
+
+      priceChartInstance = new Chart(ctx, {
+        type: "line",
         data: {
-            datasets: [
+          datasets: [
             {
-                label: 'Close',
-                data: ohlc.map(r => ({ x: new Date(r.date), y: r.close })), // date = ISO string
-                parsing: false,
+              label: "Close",
+              data: closePoints,
+              parsing: false,
+              borderWidth: 1.5,
+              pointRadius: 0
             },
             {
-                label: 'Trades',
-                data: trades.map(t => ({ x: t.trade_date, y: t.price, label: t.label })),
-                type: 'scatter',
-                parsing: false,
+              label: "Trades",
+              data: tradePoints,
+              type: "scatter",
+              parsing: false,
+              pointRadius: 5
             }
-            ]
+          ]
         },
         options: {
-            scales: {
+          scales: {
             x: {
-                type: 'time',
-                time: {
-                tooltipFormat: 'yyyy-MM-dd HH:mm:ss',
-                displayFormats: { minute: 'HH:mm', hour: 'HH:mm' }
-                }
+              type: "time",
+              time: {
+                tooltipFormat: "yyyy-MM-dd HH:mm:ss",
+                displayFormats: { minute: "HH:mm", hour: "HH:mm" }
+              }
             },
-            y: { title: { display: true, text: 'Price' } }
+            y: {
+              title: { display: true, text: "Price" }
             }
+          }
         }
-    });
+      });
+    }
 
-  }
-
-  function renderTradesChart(trades) {
-    // simple bar or table-like view by trade_type count or pnl over time
-    const labels = trades.map(t => t.trade_date);
-    const pnls = trades.map(t => t.pnl);
-
-    const ctx = document.getElementById('tradesChart').getContext('2d');
-    new Chart(ctx, {
-      type: 'bar',
-      data: {
-        labels: labels.map(timeLabel),
-        datasets: [{
-          label: 'PnL',
-          data: pnls,
-          backgroundColor: pnls.map(v => v >= 0 ? 'rgba(0,128,0,0.6)' : 'rgba(255,0,0,0.6)')
-        }]
-      },
-      options: {
-        scales: {
-          x: { title: { display: true, text: 'Trade Time' } },
-          y: { title: { display: true, text: 'PnL' } }
-        }
+    function renderTradesChart(trades) {
+      const ctx = document.getElementById("tradesChart").getContext("2d");
+      if (tradesChartInstance) {
+        tradesChartInstance.destroy();
       }
-    });
-  }
 
-  loadData();
+      const list = trades || [];
+      const labels = list.map(t => timeLabel(t.trade_date));
+      const pnls = list.map(t => (t.pnl !== null && t.pnl !== undefined ? Number(t.pnl) : 0));
+
+      tradesChartInstance = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [{
+            label: "PnL",
+            data: pnls,
+            backgroundColor: pnls.map(v => v >= 0 ? "rgba(0,128,0,0.6)" : "rgba(255,0,0,0.6)")
+          }]
+        },
+        options: {
+          scales: {
+            x: { title: { display: true, text: "Trade Time" } },
+            y: { title: { display: true, text: "PnL" } }
+          }
+        }
+      });
+    }
+
+    initDashboard();
   </script>
 </body>
 </html>
