@@ -1,12 +1,12 @@
 [Unit]
-Description=OHLC Lightstreamer Data Collector
+Description=API
 After=network.target
 
 [Service]
 Type=simple
 User=pi
 WorkingDirectory=/opt/btbot
-ExecStart=/opt/btbot/.venv/bin/python btbot.py
+ExecStart=/opt/btbot/.venv/bin/python api.py
 Restart=always
 RestartSec=10
 Environment="PYTHONUNBUFFERED=1"
