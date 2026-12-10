@@ -17,14 +17,28 @@ class Trades:
         self.user_pw = os.getenv('PASSWORD')
         self.acc_type = os.getenv('ACC_TYPE')
 
-    def clean_records(self, df):
-        if df is None or df.empty:
+
+    def clean_records(self, data):
+        if data is None:
             return []
-        records = df.astype(object).where(pd.notna(df), None).to_dict(orient="records")
+
+        if isinstance(data, pd.DataFrame):
+            if data.empty:
+                return []
+            records = data.astype(object).where(pd.notna(data), None).to_dict(orient="records")
+        elif isinstance(data, list):
+            if not data:
+                return []
+            records = data
+        else:
+            return []
+
         for row in records:
-            for k, v in row.items():
-                if isinstance(v, float) and (math.isnan(v) or math.isinf(v)):
-                    row[k] = None
+            if isinstance(row, dict):
+                for k, v in row.items():
+                    if v is None or (isinstance(v, float) and (math.isnan(v) or math.isinf(v))) or pd.isna(v):
+                        row[k] = None
+
         return records
     
     # ---------------------------------------------------------
