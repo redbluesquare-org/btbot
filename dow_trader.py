@@ -297,6 +297,21 @@ def trade_epic():
             ig_service.update_open_position(
                 limit_level=None, stop_level=new_stop, deal_id=open_pos["dealId"]
             )
+            db = sqlite3.connect("btbot.db")
+            c = db.cursor()
+            c.execute(
+                """
+                UPDATE trade_data
+                SET stopLevel = ?
+                WHERE dealId=?
+            """,
+                (
+                    new_stop,
+                    open_pos["dealId"],
+                ),
+            )
+            db.commit()
+            db.close()
 
     # SELL POSITION MANAGEMENT
     elif open_pos["direction"] == "SELL":
@@ -314,6 +329,21 @@ def trade_epic():
             ig_service.update_open_position(
                 limit_level=None, stop_level=new_stop, deal_id=open_pos["dealId"]
             )
+            db = sqlite3.connect("btbot.db")
+            c = db.cursor()
+            c.execute(
+                """
+                UPDATE trade_data
+                SET stopLevel = ?
+                WHERE dealId=?
+            """,
+                (
+                    new_stop,
+                    open_pos["dealId"],
+                ),
+            )
+            db.commit()
+            db.close()
 
     # ---------------------------------------------------------
     # NIGHTLY TASKS
