@@ -334,6 +334,8 @@ def process_epic(ig_service, positions):
         else:
             new_stop = stop
 
+        print(f"SELL: entry={entry}, current={current}, stop={stop}, new_stop={new_stop}, R={r:.2f}, bars={bars_since_entry}")
+
         if new_stop < stop:
             logger.info(
                 f"Updating SELL stop {EPIC}: old={stop:.2f}, new={new_stop:.2f}, "
