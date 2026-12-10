@@ -170,15 +170,7 @@ def process_epic(ig_service, positions):
 
     last = df.iloc[-1]
 
-    # ATR filter
-    if last["atr"] < ATR_MIN_TRADE:
-        logger.debug(f"ATR {last['atr']:.2f} < {ATR_MIN_TRADE}, skipping trade.")
-        return
 
-    # Big candle filter
-    if is_big_candle(last):
-        logger.debug("Big candle detected, skipping trade.")
-        return
 
     # Trend filter: EMA20
     price_above_ema = last["close"] > last["ema20"]
@@ -208,16 +200,27 @@ def process_epic(ig_service, positions):
     if open_pos is None:
         # Time-of-day filter
         if not in_active_window(last["date"]):
-            logger.debug("Outside active FTSE window, skipping.")
+            logger.info("Outside active FTSE window, skipping.")
             return
+
+        # ATR filter
+        if last["atr"] < ATR_MIN_TRADE:
+            logger.debug(f"ATR {last['atr']:.2f} < {ATR_MIN_TRADE}, skipping trade.")
+            return
+
+        # Big candle filter
+        if is_big_candle(last):
+            logger.debug("Big candle detected, skipping trade.")
+            return
+        
         can_trade = lt is None or (now_utc - lt).total_seconds() > COOLDOWN_MINUTES * 60
 
         if not can_trade:
-            logger.debug("Cooldown active, no new trade.")
+            logger.info("Cooldown active, no new trade.")
             return
 
         if not (buy_signal or sell_signal):
-            logger.debug("No valid entry signal.")
+            logger.info("No valid entry signal.")
             return
 
         atr = last["atr"]
