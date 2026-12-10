@@ -66,7 +66,7 @@ setup.update_trades_table()
 
 
 def last_trade_time(epic: str):
-    db = sqlite3.connect("streamed_prices.db")
+    db = sqlite3.connect("btbot.db")
     c = db.cursor()
     c.execute(
         """
@@ -245,7 +245,7 @@ def process_epic(ig_service, positions):
             stop_distance=stop_distance,
         )
 
-        db = sqlite3.connect("streamed_prices.db")
+        db = sqlite3.connect("btbot.db")
         c = db.cursor()
         c.execute(
             """

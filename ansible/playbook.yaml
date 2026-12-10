@@ -65,7 +65,7 @@
         name: "{{ item }}" 
         enabled: yes 
       loop: 
-        - ohlc-stream.service 
+        - api.service 
         - btbot.service 
         - gh-ar.service 
         - dow-trader.service 
@@ -77,7 +77,7 @@
         state: restarted
         enabled: true
       loop:
-        - ohlc-stream.service 
+        - api.service 
         - btbot.service 
         - gh-ar.service 
         - dow-trader.service 

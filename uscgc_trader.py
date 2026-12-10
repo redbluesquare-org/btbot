@@ -21,7 +21,7 @@ load_dotenv()
 
 # Constants
 EPIC = 'CS.D.USCGC.TODAY.IP'
-DB_PATH = 'streamed_prices.db'
+DB_PATH = 'btbot.db'
 TIMEFRAME = '5MINUTE'
 BAR_SECONDS = 5 * 60
 
