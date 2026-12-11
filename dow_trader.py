@@ -355,13 +355,7 @@ def trade_epic():
         #app.main()
         time.sleep(180)
 
-    if dt_time(23, 11) <= now < dt_time(23, 13) or dt_time(4, 55) <= now < dt_time(5, 13):
-        logger.info("Saving IG trades to DB.")
-        db = sqlite3.connect("btbot.db")
-        c = db.cursor()
-        trdes.save_ig_trades_to_db(db, c, days=30)
-        db.close()
-        time.sleep(180)
+    
 
 
 # -------------------------------------------------------------------
@@ -374,6 +368,14 @@ if __name__ == "__main__":
         try:
             trade_epic()
             time.sleep(30)
+            now = datetime.now().time()
+            if dt_time(23, 11) <= now < dt_time(23, 13) or dt_time(4, 10) <= now < dt_time(5, 13):
+                logger.info("Saving IG trades to DB.")
+                db = sqlite3.connect("btbot.db")
+                c = db.cursor()
+                trdes.save_ig_trades_to_db(db, c, days=30)
+                db.close()
+                time.sleep(180)
         except Exception as e:
             logger.exception(f"Error in DOW service loop: {e}")
             time.sleep(10)
