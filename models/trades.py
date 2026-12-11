@@ -200,14 +200,9 @@ class Trades:
             date = excluded.date,
             dateUtc = excluded.dateUtc,
             openDateUtc = excluded.openDateUtc,
-            instrumentName = excluded.instrumentName,
             period = excluded.period,
-            profitAndLoss = excluded.profitAndLoss,
             transactionType = excluded.transactionType,
-            openLevel = excluded.openLevel,
-            closeLevel = excluded.closeLevel,
             size = excluded.size,
-            currency = excluded.currency,
             cashTransaction = excluded.cashTransaction;
         """
 
