@@ -190,7 +190,7 @@ class Trades:
 
     def upsert_trade_history(self, db, c, row):
         sql = """
-        INSERT INTO trade_history (
+        INSERT INTO trade_data (
             reference, date, dateUtc, openDateUtc, instrumentName,
             period, profitAndLoss, transactionType, openLevel,
             closeLevel, size, currency, cashTransaction

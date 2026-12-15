@@ -369,7 +369,7 @@ if __name__ == "__main__":
             trade_epic()
             time.sleep(30)
             now = datetime.now().time()
-            if dt_time(23, 11) <= now < dt_time(23, 13) or dt_time(4, 10) <= now < dt_time(5, 13):
+            if dt_time(11, 11) <= now < dt_time(11, 13) or dt_time(4, 10) <= now < dt_time(5, 13):
                 logger.info("Saving IG trades to DB.")
                 db = sqlite3.connect("btbot.db")
                 c = db.cursor()
