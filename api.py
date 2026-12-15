@@ -1,3 +1,4 @@
+from datetime import datetime
 from flask import Flask, request, g, jsonify, make_response, render_template
 from flask_restful import Resource, Api
 from flask_cors import CORS
@@ -14,6 +15,16 @@ CORS(app)
 api = Api(app)
 
 DB_PATH = os.getenv('DB_PATH')
+
+def parse_date_param():
+    raw_date = request.args.get("date")
+    if not raw_date:
+        return None, None
+    try:
+        parsed = datetime.strptime(raw_date.strip(), "%Y-%m-%d").date()
+        return parsed.isoformat(), None
+    except ValueError:
+        return None, ("Invalid date format; expected YYYY-MM-DD", 400)
 
 class Db_connect():
     def __init__(self):
@@ -87,7 +98,7 @@ class Trades(Resource):
         if epic is None:
             return jsonify([])
 
-        selected_date, err = request.args.get("date")
+        selected_date, err = parse_date_param()
         if err:
             return {"error": err[0]}, err[1]
 
