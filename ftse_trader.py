@@ -284,6 +284,8 @@ def process_epic(ig_service, positions):
     entry = open_pos["level"]
     stop = open_pos["stopLevel"]
     current = last_r["close"]
+    high = last_r["high"]
+    low = last_r["low"]
 
     risk = abs(entry - stop)
     if risk < 1e-6:
@@ -300,11 +302,11 @@ def process_epic(ig_service, positions):
         #    new_stop = entry
 
         # Trail at R >= 1.5
-        if r >= 1.5:
-            new_stop = current - 1.0 * atr
+        if r >= 1.25:
+            new_stop = low - 1.0+(1/0.2*bars_since_entry) * atr
 
         # Move stop to BE at R >= 0.5 (FTSE rarely hits R=1 early)
-        elif r >= 0.5 and stop < entry:
+        elif r >= 0.75 and stop < entry:
             new_stop = entry
 
         if new_stop > stop:
@@ -341,11 +343,11 @@ def process_epic(ig_service, positions):
             new_stop = entry
 
         # Trail at R >= 1.5
-        elif r >= 1.5:
-            new_stop = current + 1.0 * atr
+        elif r >= 1.25:
+            new_stop = high + 1.0+(1/0.2*bars_since_entry) * atr
             
         # Move stop to BE at R >= 0.5
-        elif r >= 0.5 and stop > entry:
+        elif r >= 0.75 and stop > entry:
             new_stop = entry
 
         else:
