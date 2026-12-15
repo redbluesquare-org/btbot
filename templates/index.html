@@ -73,32 +73,28 @@
   <h2>Trades PnL (Selected Epic)</h2>
   <canvas id="tradesChart" width="900" height="200"></canvas>
 
-  <h2>All Trades (Last 14 Days)</h2>
+  <h2>Trade History (Last 14 Days)</h2>
   <div id="tableSummary" class="muted"></div>
   <div class="table-wrap">
     <table id="tradesTable">
       <thead>
         <tr>
-          <th>Trade Date</th>
-          <th>Epic</th>
+          <th>Date (UTC)</th>
+          <th>Open Date (UTC)</th>
           <th>Instrument</th>
           <th>Type</th>
-          <th>Status</th>
-          <th>Deal ID</th>
+          <th>Period</th>
           <th>Reference</th>
-          <th class="num">Price</th>
-          <th class="num">Open</th>
-          <th class="num">Close</th>
-          <th class="num">Stop</th>
-          <th class="num">Stake</th>
+          <th class="num">Open Level</th>
+          <th class="num">Close Level</th>
+          <th class="num">Size</th>
           <th>Currency</th>
-          <th class="num">PnL</th>
-          <th class="num">MACD</th>
-          <th class="num">RSI</th>
+          <th class="num">Profit &amp; Loss</th>
+          <th>Cash Txn</th>
         </tr>
       </thead>
       <tbody>
-        <tr><td colspan="16">Loading...</td></tr>
+        <tr><td colspan="12">Loading...</td></tr>
       </tbody>
     </table>
   </div>
@@ -183,57 +179,54 @@
       }
     }
 
-    async function loadRecentTradesTable() {
+async function loadRecentTradesTable() {
       const tbody = document.querySelector("#tradesTable tbody");
       const summary = document.getElementById("tableSummary");
 
       try {
         const res = await fetch(`/api/trades/recent/${DAYS_WINDOW}`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const trades = await res.json();
+        const rows = await res.json();
 
-        summary.textContent = `${trades.length} trade(s) across all epics in the last ${DAYS_WINDOW} days`;
+        summary.textContent = `${rows.length} history record(s) in the last ${DAYS_WINDOW} days`;
         tbody.innerHTML = "";
 
-        if (!trades || trades.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="16">No trades found in the last ${DAYS_WINDOW} days.</td></tr>`;
+        if (!rows || rows.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="12">No trade history found in the last ${DAYS_WINDOW} days.</td></tr>`;
           return;
         }
 
-        trades.forEach(t => {
+        rows.forEach(r => {
           const tr = document.createElement("tr");
-          const pnlNum = t.pnl !== null && t.pnl !== undefined && t.pnl !== "" ? Number(t.pnl) : null;
+          const pnlRaw = r.profitAndLoss;
+          const pnlNum = pnlRaw !== null && pnlRaw !== undefined && pnlRaw !== "" ? Number(pnlRaw) : null;
           const pnlClass = pnlNum === null || Number.isNaN(pnlNum)
             ? ""
             : (pnlNum >= 0 ? "pnl-pos" : "pnl-neg");
 
           tr.innerHTML = `
-            <td>${timeLabel(t.trade_date)}</td>
-            <td>${t.epic ?? ""}</td>
-            <td>${t.instrument_name ?? ""}</td>
-            <td>${t.trade_type ?? ""}</td>
-            <td>${t.dealStatus ?? ""}</td>
-            <td>${t.dealId ?? ""}</td>
-            <td>${t.reference ?? ""}</td>
-            <td class="num">${fmtNum(t.price, 2)}</td>
-            <td class="num">${fmtNum(t.open_level, 2)}</td>
-            <td class="num">${fmtNum(t.close_level, 2)}</td>
-            <td class="num">${fmtNum(t.stopLevel, 2)}</td>
-            <td class="num">${fmtNum(t.stake, 2)}</td>
-            <td>${t.currency ?? ""}</td>
-            <td class="num ${pnlClass}">${fmtNum(t.pnl, 2)}</td>
-            <td class="num">${fmtNum(t.macd, 4)}</td>
-            <td class="num">${fmtNum(t.rsi, 2)}</td>
+            <td>${timeLabel(r.trade_date || r.dateUtc || r.date)}</td>
+            <td>${timeLabel(r.open_date_utc || r.openDateUtc)}</td>
+            <td>${r.instrumentName ?? ""}</td>
+            <td>${r.transactionType ?? ""}</td>
+            <td>${r.period ?? ""}</td>
+            <td>${r.reference ?? ""}</td>
+            <td class="num">${fmtNum(r.openLevel, 2)}</td>
+            <td class="num">${fmtNum(r.closeLevel, 2)}</td>
+            <td class="num">${fmtNum(r.size, 2)}</td>
+            <td>${r.currency ?? ""}</td>
+            <td class="num ${pnlClass}">${fmtNum(r.profitAndLoss, 2)}</td>
+            <td>${r.cashTransaction ? "Yes" : "No"}</td>
           `;
           tbody.appendChild(tr);
         });
       } catch (err) {
-        console.error("Failed to load recent trades table:", err);
-        summary.textContent = `Error loading recent trades: ${err.message}`;
-        tbody.innerHTML = `<tr><td colspan="16">Failed to load trades.</td></tr>`;
+        console.error("Failed to load trade history table:", err);
+        summary.textContent = `Error loading trade history: ${err.message}`;
+        tbody.innerHTML = `<tr><td colspan="12">Failed to load trade history.</td></tr>`;
       }
     }
-
+    
     function renderPriceChart(ohlc, trades) {
       const ctx = document.getElementById("priceChart").getContext("2d");
       if (priceChartInstance) {

@@ -256,6 +256,8 @@ def trade_epic():
     entry = open_pos["level"]
     stop = open_pos["stopLevel"]
     current = last_r["close"]
+    high = last_r["high"]
+    low = last_r["low"]
 
     risk = abs(entry - stop)
     if risk < 1e-6:
@@ -284,7 +286,7 @@ def trade_epic():
         r = (current - entry) / risk
 
         if r >= 2.0:
-            new_stop = max(stop, current - 1.5 * atr)
+            new_stop = max(stop, low - 1.5 * atr)
         elif r >= 1.0:
             new_stop = te.fixed_trailing_stop(stop, current_price=current, direction=open_pos["direction"], trail_distance=32)
         
@@ -317,7 +319,7 @@ def trade_epic():
     elif open_pos["direction"] == "SELL":
         r = (entry - current) / risk
         if r >= 2.0:
-            new_stop = min(new_stop, current + 1.5 * atr)
+            new_stop = min(stop, high + 1.5 * atr)
         elif r >= 1.0:
             new_stop = te.fixed_trailing_stop(stop, current_price=current, direction=open_pos["direction"], trail_distance=32)
 
@@ -369,7 +371,7 @@ if __name__ == "__main__":
             trade_epic()
             time.sleep(30)
             now = datetime.now().time()
-            if dt_time(11, 11) <= now < dt_time(11, 13) or dt_time(4, 10) <= now < dt_time(5, 13):
+            if dt_time(23, 11) <= now < dt_time(23, 13) or dt_time(4, 10) <= now < dt_time(5, 13):
                 logger.info("Saving IG trades to DB.")
                 db = sqlite3.connect("btbot.db")
                 c = db.cursor()

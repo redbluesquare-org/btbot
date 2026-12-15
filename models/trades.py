@@ -140,29 +140,29 @@ class Trades:
     def get_recent_trades(self, c, days=14, limit=1000):
         query = """
             SELECT
-                epic,
-                datetime(trade_date) AS trade_date,
-                trade_type,
-                dealStatus,
-                dealId,
-                price,
-                macd,
-                rsi,
-                stake,
-                pnl,
-                stopLevel,
-                open_level,
-                close_level,
-                currency,
+                id,
                 reference,
-                instrument_name
-            FROM trade_data
-            WHERE datetime(trade_date) >= datetime('now', ?)
-            ORDER BY trade_date DESC
+                date,
+                datetime(COALESCE(NULLIF(dateUtc, ''), date)) AS trade_date,
+                datetime(NULLIF(openDateUtc, '')) AS open_date_utc,
+                instrumentName,
+                period,
+                profitAndLoss,
+                transactionType,
+                openLevel,
+                closeLevel,
+                size,
+                currency,
+                cashTransaction
+            FROM trade_history
+            WHERE datetime(COALESCE(NULLIF(dateUtc, ''), date)) >= datetime('now', ?)
+            ORDER BY datetime(COALESCE(NULLIF(dateUtc, ''), date)) DESC
             LIMIT ?
         """
         c.execute(query, (f"-{int(days)} days", limit))
         rows = c.fetchall()
+        if not rows:
+            return pd.DataFrame()
         return pd.DataFrame([dict(row) for row in rows])
 
     # ---------------------------------------------------------
@@ -190,7 +190,7 @@ class Trades:
 
     def upsert_trade_history(self, db, c, row):
         sql = """
-        INSERT INTO trade_data (
+        INSERT INTO trade_history (
             reference, date, dateUtc, openDateUtc, instrumentName,
             period, profitAndLoss, transactionType, openLevel,
             closeLevel, size, currency, cashTransaction
