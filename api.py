@@ -84,12 +84,22 @@ class Trades(Resource):
         pass
 
     def get(self, epic=None):
+        if epic is None:
+            return jsonify([])
+
+        selected_date, err = request.args.get("date")
+        if err:
+            return {"error": err[0]}, err[1]
+
         db = Db_connect().get_db()
         c = db.cursor()
         t = trades.Trades()
-        if epic is None:
-            return jsonify([])
-        df = t.get_trades(db=db, c=c, epic=epic, limit=1000)
+        df = t.get_trade_history_for_chart(
+            c=c,
+            epic=epic,
+            trade_date=selected_date,
+            limit=1000
+        )
         if df is None or df.empty:
             return jsonify([])
         records = df.where(pd.notna(df), None).to_dict(orient='records')

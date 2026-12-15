@@ -70,7 +70,7 @@
 
   <canvas id="priceChart" width="900" height="400"></canvas>
 
-  <h2>Trades PnL (Selected Epic)</h2>
+  <h2>Trades PnL (Trade History)</h2>
   <canvas id="tradesChart" width="900" height="200"></canvas>
 
   <h2>Trade History (Last 14 Days)</h2>
@@ -297,15 +297,28 @@ async function loadRecentTradesTable() {
       }
 
       const list = trades || [];
-      const labels = list.map(t => timeLabel(t.trade_date));
-      const pnls = list.map(t => (t.pnl !== null && t.pnl !== undefined ? Number(t.pnl) : 0));
+      const labels = list.map(t => {
+        const dt = timeLabel(t.trade_date || t.dateUtc || t.date);
+        const typeLabel = t.transactionType ? ` [${t.transactionType}]` : "";
+        const instLabel = t.instrumentName ? ` ${t.instrumentName}` : "";
+        return `${dt}${instLabel}${typeLabel}`;
+      });
+
+      const pnls = list.map(t => {
+        const val = t.profitAndLoss !== null && t.profitAndLoss !== undefined && t.profitAndLoss !== ""
+          ? Number(t.profitAndLoss)
+          : 0;
+        return Number.isNaN(val) ? 0 : val;
+      });
+
+      const totalPnl = pnls.reduce((acc, v) => acc + v, 0);
 
       tradesChartInstance = new Chart(ctx, {
         type: "bar",
         data: {
           labels,
           datasets: [{
-            label: "PnL",
+            label: `Profit & Loss (Total: ${totalPnl.toFixed(2)})`,
             data: pnls,
             backgroundColor: pnls.map(v => v >= 0 ? "rgba(0,128,0,0.6)" : "rgba(255,0,0,0.6)")
           }]
@@ -313,7 +326,7 @@ async function loadRecentTradesTable() {
         options: {
           scales: {
             x: { title: { display: true, text: "Trade Time" } },
-            y: { title: { display: true, text: "PnL" } }
+            y: { title: { display: true, text: "Profit & Loss" } }
           }
         }
       });

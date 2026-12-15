@@ -70,6 +70,58 @@ class Trades:
         )
         return activities
 
+    def get_trade_history_for_chart(self, c, epic=None, trade_date=None, limit=1000):
+        base_query = """
+            SELECT
+                id,
+                reference,
+                date,
+                datetime(COALESCE(NULLIF(dateUtc, ''), NULLIF(openDateUtc, ''), date)) AS trade_date,
+                datetime(NULLIF(openDateUtc, '')) AS open_date_utc,
+                instrumentName,
+                period,
+                profitAndLoss,
+                transactionType,
+                openLevel,
+                closeLevel,
+                size,
+                currency,
+                cashTransaction
+            FROM trade_history
+            WHERE 1=1
+        """
+        params = []
+
+        if trade_date:
+            base_query += " AND date(COALESCE(NULLIF(dateUtc, ''), NULLIF(openDateUtc, ''), date)) = date(?)"
+            params.append(trade_date)
+
+        base_query += " ORDER BY datetime(COALESCE(NULLIF(dateUtc, ''), NULLIF(openDateUtc, ''), date)) ASC LIMIT ?"
+        params.append(int(limit))
+
+        c.execute(base_query, tuple(params))
+        rows = [dict(row) for row in c.fetchall()]
+        if not rows:
+            return pd.DataFrame()
+
+        df = pd.DataFrame(rows)
+
+        # If an epic is supplied, narrow to matching instrumentName when available
+        if epic and "instrumentName" in df.columns:
+            epic_norm = epic.strip().lower()
+            matched = df[
+                df["instrumentName"]
+                .fillna("")
+                .astype(str)
+                .str.strip()
+                .str.lower()
+                .apply(lambda name: name != "" and (name in epic_norm or epic_norm in name))
+            ]
+            if not matched.empty:
+                return matched
+
+        return df
+
     # ---------------------------------------------------------
     # PnL updater (corrected)
     # ---------------------------------------------------------
