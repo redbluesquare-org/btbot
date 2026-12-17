@@ -16,6 +16,8 @@ BASE_URL=https://demo-api.ig.com/gateway/deal/
 
 ```bash
 sudo journalctl -u ohlc-stream.service -f
+sudo journalctl -u dow-trader.service -f
+sudo journalctl -u uscgc-trader.service -f
 ```
 
 ```bash

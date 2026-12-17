@@ -173,6 +173,10 @@ def update_stop_if_needed(ig_service: IGService, open_pos: dict, current_price: 
     entry = open_pos.get('level')
     stop = open_pos.get('stopLevel')
     deal_id = open_pos.get('dealId')
+    df_recent = price.load_ohlc(EPIC, TIMEFRAME, records=100)
+    latest_bar = df_recent.iloc[-1]
+    latest_bar_time = to_utc_datetime(latest_bar['date'])
+    bars_held = estimate_bars_held(open_pos, latest_bar_time)
 
     if direction not in ('BUY', 'SELL') or entry is None or not deal_id:
         return
@@ -186,7 +190,7 @@ def update_stop_if_needed(ig_service: IGService, open_pos: dict, current_price: 
         profit_pts = current_price - entry
         if profit_pts >= BREAK_EVEN_GAIN:
             # Break-even floor, then trail behind current price once past break-even
-            desired_stop = max(entry, current_price - TRAIL_DISTANCE)
+            desired_stop = max(entry, current_price - 1+(1/0.025*bars_held)*TRAIL_DISTANCE)
             if current_stop is None or desired_stop > current_stop:
                 new_stop = desired_stop
 

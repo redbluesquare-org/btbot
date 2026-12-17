@@ -285,9 +285,9 @@ def trade_epic():
     if open_pos["direction"] == "BUY":
         r = (current - entry) / risk
 
-        if r >= 2.0:
-            new_stop = max(stop, low - 1.5 * atr)
-        elif r >= 1.0:
+        if r >= 1.25:
+            new_stop = max(stop, low - (1/0.025*bars) * atr)
+        elif r >= 0.75:
             new_stop = te.fixed_trailing_stop(stop, current_price=current, direction=open_pos["direction"], trail_distance=32)
         
 
@@ -318,9 +318,9 @@ def trade_epic():
     # SELL POSITION MANAGEMENT
     elif open_pos["direction"] == "SELL":
         r = (entry - current) / risk
-        if r >= 2.0:
-            new_stop = min(stop, high + 1.5 * atr)
-        elif r >= 1.0:
+        if r >= 1.25:
+            new_stop = min(stop, high + (1/0.025*bars)*atr)
+        elif r >= 0.75:
             new_stop = te.fixed_trailing_stop(stop, current_price=current, direction=open_pos["direction"], trail_distance=32)
 
         if new_stop < stop:

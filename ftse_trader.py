@@ -303,7 +303,7 @@ def process_epic(ig_service, positions):
 
         # Trail at R >= 1.5
         if r >= 1.25:
-            new_stop = low - 1.0+(1/0.2*bars_since_entry) * atr
+            new_stop = low - 1.0+(1/0.025*bars_since_entry) * atr
 
         # Move stop to BE at R >= 0.5 (FTSE rarely hits R=1 early)
         elif r >= 0.75 and stop < entry:
@@ -344,7 +344,7 @@ def process_epic(ig_service, positions):
 
         # Trail at R >= 1.5
         elif r >= 1.25:
-            new_stop = high + 1.0+(1/0.2*bars_since_entry) * atr
+            new_stop = high + 1.0+(1/0.025*bars_since_entry) * atr
             
         # Move stop to BE at R >= 0.5
         elif r >= 0.75 and stop > entry:
